@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sandbox Estelar — Oakridge Labs</title>
+  <style>
+    :root{--bg:#0b1020;--panel:#0f1724;--accent:#ffd166;--muted:#94a3b8}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;background:linear-gradient(180deg,#02030a 0%, #071033 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{width:100%;max-width:1100px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));border-radius:12px;overflow:hidden;display:grid;grid-template-columns:320px 1fr}
+    aside{background:var(--panel);padding:18px;display:flex;flex-direction:column;gap:12px}
+    header.guide{font-size:14px;display:flex;gap:8px;align-items:center}
+    header.guide .label{background:#0b1220;padding:8px;border-radius:8px}
+    h1{margin:0;font-size:18px}
+    .controls{display:flex;flex-direction:column;gap:8px}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;cursor:pointer;color:inherit}
+    .btn.toggle.active{outline:2px solid rgba(255,209,102,0.14);background:linear-gradient(90deg, rgba(255,209,102,0.06), transparent)}
+    .elements{display:flex;flex-wrap:wrap;gap:8px}
+    .elements .chip{padding:8px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:13px;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+    .status{font-size:13px;color:var(--muted)}
+    .footer{margin-top:auto;font-size:12px;color:var(--muted)}
+
+    main.stage{position:relative;padding:40px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .universe{width:100%;height:620px;border-radius:8px;background:radial-gradient(ellipse at center, rgba(255,255,255,0.02), transparent 30%), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><circle cx="20" cy="30" r="1" fill="white" opacity="0.06"/><circle cx="300" cy="40" r="1" fill="white" opacity="0.06"/></svg>') , linear-gradient(180deg,#03122b,#001020);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+
+    .star{width:160px;height:160px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .5s ease;box-shadow:0 0 60px rgba(255,200,80,0.12), inset 0 0 30px rgba(255,255,255,0.03)}
+    .star .label{position:absolute;bottom:18px;font-size:14px;background:rgba(0,0,0,0.28);padding:6px 10px;border-radius:999px}
+
+    /* states */
+    .state-main{background: radial-gradient(circle at 30% 30%, #fff4d0, #ffd166 40%, #ff8a00 70%);transform:scale(1);box-shadow:0 0 120px rgba(255,170,60,0.25), 0 0 30px rgba(255,220,120,0.2) inset}
+    .state-red{background: radial-gradient(circle at 30% 30%, #ffdedb, #ff6b6b 40%, #b42a2a 80%);transform:scale(.7)}
+    .state-white{background: radial-gradient(circle at 30% 30%, #ffffff, #cfd8e3 60%);transform:scale(.45);box-shadow:0 0 40px rgba(220,220,255,0.15)}
+    .state-blackhole{background: radial-gradient(circle at 50% 50%, #000 0%, #020204 60%);width:80px;height:80px;box-shadow:0 0 0 18px rgba(0,0,0,0.6), 0 0 30px rgba(0,0,0,0.7) inset;transform:scale(.5)}
+    .state-super{background: radial-gradient(circle at 20% 20%, #fffde6, #ffd1a3 30%, #ffb26b 60%, #ff7a3a 90%);transform:scale(1.4);box-shadow:0 0 260px rgba(255,160,40,0.22)}
+
+    .event-halo{position:absolute;border-radius:50%;pointer-events:none;animation:spin 6s linear infinite;}
+    @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+    .info{position:absolute;left:18px;top:18px;background:rgba(0,0,0,0.25);padding:10px;border-radius:8px;font-size:13px}
+
+    footer.controls{margin-top:14px}
+    .reset{background:#111827;border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:8px;cursor:pointer}
+
+    @media(max-width:900px){.app{grid-template-columns:1fr}.universe{height:520px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="guide">
+        <div class="label">『📚』𝑔𝑢𝑖𝑎</div>
+        <div style="font-size:13px;color:var(--muted)">Sandbox estelar: clique nos elementos para adicioná-los à estrela. Experimente combinações!</div>
+      </div>
+
+      <h1>Elementos disponíveis</h1>
+      <div class="controls">
+        <div class="elements" id="elements">
+          <!-- chips inserted by JS -->
+        </div>
+      </div>
+
+      <div class="status">
+        <div><strong>Estado atual:</strong> <span id="stateLabel">Protostar</span></div>
+        <div style="margin-top:6px">Elementos adicionados: <span id="addedList">—</span></div>
+      </div>
+
+      <div class="footer">
+        <div style="margin-top:10px">Dicas rápidas:</div>
+        <ul style="margin:8px 0 0 18px;color:var(--muted)">
+          <li>Hidrogênio + Calor → Estrela (Sequência Principal)</li>
+          <li>Massa + Compressão → Buraco Negro (prioridade alta)</li>
+          <li>Perda de combustível e tempo → Anã Branca</li>
+        </ul>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="reset btn" id="resetBtn">Reiniciar</button>
+          <button class="btn" id="randomBtn">Aleatório</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <div class="universe" id="universe">
+        <div class="info" id="infoBox">Clique nos elementos para ver o que acontece.</div>
+
+        <div id="halo1" class="event-halo" style="width:420px;height:420px;border:2px solid rgba(255,200,90,0.05);left:calc(50% - 210px);top:calc(50% - 210px)"></div>
+        <div id="halo2" class="event-halo" style="width:300px;height:300px;border:1px dashed rgba(255,200,90,0.03);left:calc(50% - 150px);top:calc(50% - 150px);animation-duration:10s"></div>
+
+        <div id="star" class="star state-main">
+          <div class="label" id="starLabel">Sequência Principal</div>
+        </div>
+      </div>
+
+      <div style="width:100%;display:flex;justify-content:center;margin-top:18px">
+        <div style="width:720px;text-align:center;color:var(--muted)">
+          <div style="font-size:13px">Arrume elementos ao lado para modificar a estrela. Experimente combinações — existem vários resultados!</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function(){
+      const available = [
+        {id:'hidrogenio', label:'Hidrogênio'},
+        {id:'calor', label:'Calor'},
+        {id:'massa', label:'Massa'},
+        {id:'compressao', label:'Compressão'},
+        {id:'metal', label:'Metais'},
+        {id:'tempo', label:'Tempo'},
+        {id:'perdaCombustivel', label:'Perda de combustível'}
+      ];
+
+      const elementsEl = document.getElementById('elements');
+      const added = new Set();
+      const star = document.getElementById('star');
+      const starLabel = document.getElementById('starLabel');
+      const addedList = document.getElementById('addedList');
+      const stateLabel = document.getElementById('stateLabel');
+      const infoBox = document.getElementById('infoBox');
+
+      function makeChip(item){
+        const b = document.createElement('button');
+        b.className='chip';
+        b.textContent = item.label;
+        b.title = 'Clique para adicionar/remover';
+        b.onclick = ()=>{
+          if(added.has(item.id)) { added.delete(item.id); b.classList.remove('active'); }
+          else { added.add(item.id); b.classList.add('active'); }
+          recompute();
+        };
+        return b;
+      }
+
+      available.forEach(it=> elementsEl.appendChild(makeChip(it)));
+
+      function recompute(){
+        const a = Array.from(added);
+        // update list
+        addedList.textContent = a.length? a.map(id=> available.find(x=>x.id===id).label).join(', '): '—';
+
+        // rules (priority order)
+        // 1) Black hole: massa + compressao
+        if(added.has('massa') && added.has('compressao')){
+          applyState('blackhole','Buraco Negro');
+          return;
+        }
+        // 2) Super: massa + hidrogenio + calor
+        if(added.has('massa') && added.has('hidrogenio') && added.has('calor')){
+          applyState('super','Estrela Supergigante');
+          return;
+        }
+        // 3) Main Sequence: hidrogenio + calor
+        if(added.has('hidrogenio') && added.has('calor')){
+          applyState('main','Sequência Principal');
+          return;
+        }
+        // 4) Red dwarf: hidrogenio + pouca massa (here massa NOT present)
+        if(added.has('hidrogenio') && !added.has('massa')){
+          applyState('red','Anã Vermelha');
+          return;
+        }
+        // 5) White dwarf: perda de combustivel + tempo
+        if(added.has('perdaCombustivel') && added.has('tempo')){
+          applyState('white','Anã Branca');
+          return;
+        }
+
+        // default protostar: massa present or nothing
+        if(added.has('massa')){
+          applyState('main','Protostar (colapsando)');
+          return;
+        }
+        applyState('main','Protostar');
+      }
+
+      function applyState(stateClass, label){
+        // remove previous state classes
+        star.className='star';
+        star.classList.add('state-'+(stateClass==='main'? 'main': stateClass));
+        starLabel.textContent = label;
+        stateLabel.textContent = label;
+        // visual extras
+        const halo1 = document.getElementById('halo1');
+        const halo2 = document.getElementById('halo2');
+        if(stateClass==='blackhole'){
+          halo1.style.borderColor = 'rgba(0,0,0,0.0)';
+          halo2.style.borderStyle = 'solid';
+          halo2.style.borderColor = 'rgba(0,0,0,0.4)';
+          infoBox.textContent = 'A estrela colapsou — agora é um Buraco Negro. Elementos: ' + (Array.from(added).map(id=> available.find(x=>x.id===id).label).join(', '));
+        } else if(stateClass==='super'){
+          halo1.style.borderColor = 'rgba(255,120,40,0.08)';
+          halo2.style.borderColor = 'rgba(255,200,90,0.04)';
+          infoBox.textContent = 'Estrela massiva — vida curta, muito brilhante.';
+        } else if(stateClass==='main'){
+          halo1.style.borderColor = 'rgba(255,200,90,0.05)';
+          halo2.style.borderColor = 'rgba(255,200,90,0.03)';
+          infoBox.textContent = 'Sequência padrão de fusão nuclear ocorrendo.';
+        } else if(stateClass==='red'){
+          halo1.style.borderColor = 'rgba(255,70,70,0.04)';
+          halo2.style.borderColor = 'rgba(255,70,70,0.02)';
+          infoBox.textContent = 'Anã vermelha pequena e fria — queima hidrogênio lentamente.';
+        } else if(stateClass==='white'){
+          halo1.style.borderColor = 'rgba(200,220,255,0.03)';
+          halo2.style.borderColor = 'rgba(200,220,255,0.02)';
+          infoBox.textContent = 'Anã branca — resíduo denso após perda do combustível.';
+        }
+      }
+
+      document.getElementById('resetBtn').onclick = ()=>{
+        added.clear();
+        // remove active from chips
+        document.querySelectorAll('#elements .chip').forEach(c=>c.classList.remove('active'));
+        recompute();
+      }
+
+      document.getElementById('randomBtn').onclick = ()=>{
+        // pick random subset
+        added.clear();
+        const chips = Array.from(document.querySelectorAll('#elements .chip'));
+        chips.forEach(c=>c.classList.remove('active'));
+        const take = Math.floor(Math.random()*available.length);
+        // pick take random distinct
+        const pool = available.map(x=>x.id).slice();
+        for(let i=0;i<take;i++){
+          const idx = Math.floor(Math.random()*pool.length);
+          const id = pool.splice(idx,1)[0];
+          added.add(id);
+        }
+        // activate chips
+        document.querySelectorAll('#elements .chip').forEach(c=>{
+          const id = available.find(x=>x.label===c.textContent).id;
+          if(added.has(id)) c.classList.add('active');
+        });
+        recompute();
+      }
+
+      // initial build
+      recompute();
+
+      // small keyboard help
+      window.addEventListener('keydown', (e)=>{
+        if(e.key==='r') document.getElementById('resetBtn').click();
+      });
+
+    })();
+  </script>
+</body>
+</html>
